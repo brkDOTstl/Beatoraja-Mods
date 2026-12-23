@@ -8,6 +8,7 @@ import java.net.SocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.net.http.WebSocketHandshakeException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -251,8 +252,7 @@ public final class RelayClient {
                         return;
                     }
                     if (err != null) {
-                        String msg = err.getCause() != null ? err.getCause().getMessage() : err.getMessage();
-                        runtime.setWorkerConnectionState(false, "connect_failed", msg != null ? msg : "");
+                        runtime.setWorkerConnectionState(false, "connect_failed", formatConnectError(err));
                         scheduleReconnectBackoff();
                         return;
                     }
@@ -267,6 +267,46 @@ public final class RelayClient {
             runtime.setWorkerConnectionState(false, "invalid_url", err.getMessage() != null ? err.getMessage() : "");
             scheduleReconnectBackoff();
         }
+    }
+
+    static String formatConnectError(Throwable err) {
+        if (err == null) {
+            return "";
+        }
+        String fallbackMsg = null;
+        Throwable root = err;
+        for (int depth = 0; root != null && depth < 16; depth++) {
+            if (root instanceof WebSocketHandshakeException) {
+                WebSocketHandshakeException whe = (WebSocketHandshakeException) root;
+                if (whe.getResponse() != null) {
+                    int code = whe.getResponse().statusCode();
+                    String cfMitigated = whe.getResponse().headers().firstValue("cf-mitigated").orElse("").trim();
+                    if (!cfMitigated.isEmpty()) {
+                        return "HTTP " + code + " (" + sanitizeReason(cfMitigated) + ")";
+                    }
+                    return "HTTP " + code;
+                }
+            }
+            String msg = root.getMessage();
+            if (msg != null && !msg.trim().isEmpty()) {
+                fallbackMsg = msg.trim();
+            }
+            Throwable next = root.getCause();
+            if (next == root) {
+                break;
+            }
+            root = next;
+        }
+        if (fallbackMsg != null) {
+            return sanitizeReason(fallbackMsg);
+        }
+        Throwable leaf = err.getCause() != null ? err.getCause() : err;
+        return leaf.getClass().getSimpleName();
+    }
+
+    private static String sanitizeReason(String raw) {
+        String s = raw.replace('\r', ' ').replace('\n', ' ').trim();
+        return s.length() > 120 ? s.substring(0, 120) : s;
     }
 
     private void schedulePushPublicState() {
