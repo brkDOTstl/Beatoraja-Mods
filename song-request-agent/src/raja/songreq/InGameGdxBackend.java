@@ -84,6 +84,12 @@ public final class InGameGdxBackend {
     private static final Color C_GOLD = new Color(0.98f, 0.80f, 0.26f, 1.0f);
     private static final Color C_WHITE = new Color(1f, 1f, 1f, 1f);
     private static final Color C_QR_DARK = new Color(0.06f, 0.09f, 0.16f, 1f);
+    private static final Color C_NOTIFY_BG = new Color();
+    private static final Color C_NOTIFY_BORDER = new Color();
+    private static final Color C_NOTIFY_ACCENT = new Color();
+    private static final Color C_NOTIFY_HEADER = new Color();
+    private static final Color C_NOTIFY_TEXT = new Color();
+    private static final Color C_NOTIFY_MUTED = new Color();
 
     private static final class RectCmd {
         float x, y, w, h;
@@ -158,6 +164,66 @@ public final class InGameGdxBackend {
         texts.clear();
 
         buildUi(rt);
+        flushRender();
+    }
+
+    /**
+     * Click-through top-left incoming request toast for non-play screens on Stock Beatoraja.
+     * Never reads or captures mouse/keyboard state.
+     */
+    public static void renderNotificationOverlay() {
+        if (Gdx.graphics == null || Gdx.gl == null) return;
+        AgentRuntime rt = AgentRuntime.get();
+        if (rt == null) return;
+        InGameMenu.RequestNotification note = InGameMenu.getActiveRequestNotification(
+            System.currentTimeMillis(), rt.getQueuedSha256Order().length == 0
+        );
+        if (note == null) return;
+
+        currentLang = rt.effectiveLanguage();
+        if (!ensureInit(currentLang)) return;
+        maybeHotSwapFont(currentLang);
+
+        float w = Gdx.graphics.getWidth();
+        float h = Gdx.graphics.getHeight();
+        if (w <= 0f || h <= 0f) return;
+        screenW = w;
+        screenH = h;
+
+        float a = note.alpha;
+        C_NOTIFY_BG.set(0.055f, 0.075f, 0.115f, 0.92f * a);
+        C_NOTIFY_BORDER.set(0.24f, 0.56f, 0.92f, 0.90f * a);
+        C_NOTIFY_ACCENT.set(0.28f, 0.78f, 1.0f, 1.0f * a);
+        C_NOTIFY_HEADER.set(0.42f, 0.86f, 1.0f, 1.0f * a);
+        C_NOTIFY_TEXT.set(0.95f, 0.97f, 1.0f, 1.0f * a);
+        C_NOTIFY_MUTED.set(0.68f, 0.76f, 0.88f, 0.95f * a);
+
+        String header = note.count > 1
+            ? tr("新着リクエスト (+" + note.count + "件)", "NEW REQUESTS (+" + note.count + ")", "新点歌通知 (+" + note.count + "首)")
+            : tr("新着リクエスト", "NEW REQUEST", "新点歌通知");
+        if (!note.tag.isEmpty()) {
+            header = header + "  ·  " + note.tag;
+        }
+        String title = note.title.isEmpty() ? tr("無題の譜面", "Untitled chart", "未命名谱面") : note.title;
+        String requester = note.requester.isEmpty()
+            ? tr("送信者: 匿名", "By Anonymous", "点歌人: 匿名")
+            : tr("送信者: ", "By ", "点歌人: ") + note.requester;
+
+        float pad = 12f;
+        float barW = 4f;
+        float cardW = Math.min(390f, Math.max(240f, screenW - 36f));
+        float cardH = 74f;
+        float x = 18f;
+        float y = 18f;
+
+        rects.clear();
+        texts.clear();
+        addRect(x, y, cardW, cardH, C_NOTIFY_BG);
+        addRect(x, y, barW, cardH, C_NOTIFY_ACCENT);
+        addOutline(x, y, cardW, cardH, C_NOTIFY_BORDER);
+        addText(x + barW + pad, y + 10f, truncate(header, 38), C_NOTIFY_HEADER);
+        addText(x + barW + pad, y + 31f, truncate(title, 34), C_NOTIFY_TEXT);
+        addText(x + barW + pad, y + 51f, truncate(requester, 36), C_NOTIFY_MUTED);
         flushRender();
     }
 

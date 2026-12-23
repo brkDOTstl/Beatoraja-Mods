@@ -41,6 +41,36 @@ public final class InGameMenu {
     private static volatile boolean toastError = false;
     private static volatile long toastExpireMs = 0L;
 
+    // Non-play top-left incoming request notification queue (click-through, deferred during BMSPlayer)
+    private static final long REQUEST_NOTIFY_DURATION_MS = 5200L;
+    private static final long REQUEST_NOTIFY_FADE_IN_MS = 220L;
+    private static final long REQUEST_NOTIFY_FADE_OUT_MS = 450L;
+    private static final Object NOTIFY_LOCK = new Object();
+    private static volatile boolean notifyHasPending = false;
+    private static int notifyPendingCount = 0;
+    private static String notifyLatestTag = "";
+    private static String notifyLatestTitle = "";
+    private static String notifyLatestRequester = "";
+    private static long notifyShownAtMs = 0L;
+    private static long notifyShowUntilMs = 0L;
+    private static boolean notifyWaitingForNonPlay = false;
+
+    public static final class RequestNotification {
+        public final int count;
+        public final String tag;
+        public final String title;
+        public final String requester;
+        public final float alpha;
+
+        public RequestNotification(int count, String tag, String title, String requester, float alpha) {
+            this.count = count;
+            this.tag = tag;
+            this.title = title;
+            this.requester = requester;
+            this.alpha = alpha;
+        }
+    }
+
     // Reflection caches for optional game classes (Endless Dream vs Stock LWJGL2)
     private static volatile boolean edMethodsResolved = false;
     private static Method edGetShowModMenuMethod;
@@ -73,8 +103,9 @@ public final class InGameMenu {
                 }
             } catch (Throwable ignored) {}
         }
-        // Immediately ensure cursor is visible when opening in fullscreen
+        // Immediately ensure cursor is visible when opening in fullscreen and dismiss unread corner popups
         if (open) {
+            clearRequestNotifications();
             try {
                 if (Gdx.input != null) {
                     Gdx.input.setCursorCatched(false);
@@ -141,6 +172,118 @@ public final class InGameMenu {
         return toastError;
     }
 
+    public static void notifyNewRequest(String tableTag, String title, String requester) {
+        notifyNewRequestAt(tableTag, title, requester, System.currentTimeMillis());
+    }
+
+    static void notifyNewRequestAt(String tableTag, String title, String requester, long now) {
+        synchronized (NOTIFY_LOCK) {
+            notifyPendingCount++;
+            notifyLatestTag = cleanNotifyField(tableTag);
+            notifyLatestTitle = cleanNotifyField(title);
+            notifyLatestRequester = cleanNotifyField(requester);
+            notifyHasPending = true;
+            if (inPlayScreen) {
+                notifyWaitingForNonPlay = true;
+                notifyShowUntilMs = 0L;
+            } else {
+                boolean startingFresh = notifyWaitingForNonPlay || now >= notifyShowUntilMs;
+                notifyWaitingForNonPlay = false;
+                if (startingFresh) {
+                    notifyShownAtMs = now;
+                }
+                notifyShowUntilMs = now + REQUEST_NOTIFY_DURATION_MS;
+            }
+        }
+    }
+
+    public static boolean hasPendingRequestNotification() {
+        return notifyHasPending;
+    }
+
+    public static void clearRequestNotifications() {
+        synchronized (NOTIFY_LOCK) {
+            notifyPendingCount = 0;
+            notifyLatestTag = "";
+            notifyLatestTitle = "";
+            notifyLatestRequester = "";
+            notifyShownAtMs = 0L;
+            notifyShowUntilMs = 0L;
+            notifyWaitingForNonPlay = false;
+            notifyHasPending = false;
+        }
+    }
+
+    static void updatePlayScreenState(boolean nowInPlay, long now) {
+        boolean wasInPlay = inPlayScreen;
+        inPlayScreen = nowInPlay;
+        if (wasInPlay == nowInPlay || !notifyHasPending) {
+            return;
+        }
+        synchronized (NOTIFY_LOCK) {
+            if (notifyPendingCount <= 0) {
+                return;
+            }
+            if (nowInPlay) {
+                if (notifyShowUntilMs > now) {
+                    notifyWaitingForNonPlay = true;
+                    notifyShowUntilMs = 0L;
+                }
+            } else if (notifyWaitingForNonPlay) {
+                notifyWaitingForNonPlay = false;
+                notifyShownAtMs = now;
+                notifyShowUntilMs = now + REQUEST_NOTIFY_DURATION_MS;
+            }
+        }
+    }
+
+    public static RequestNotification getActiveRequestNotification(long now, boolean queueEmpty) {
+        if (!notifyHasPending) {
+            return null;
+        }
+        synchronized (NOTIFY_LOCK) {
+            if (notifyPendingCount <= 0) {
+                notifyHasPending = false;
+                return null;
+            }
+            if (queueEmpty) {
+                clearRequestNotifications();
+                return null;
+            }
+            if (inPlayScreen || menuOpen) {
+                return null;
+            }
+            if (notifyWaitingForNonPlay) {
+                notifyWaitingForNonPlay = false;
+                notifyShownAtMs = now;
+                notifyShowUntilMs = now + REQUEST_NOTIFY_DURATION_MS;
+            }
+            if (now >= notifyShowUntilMs) {
+                clearRequestNotifications();
+                return null;
+            }
+            long elapsed = Math.max(0L, now - notifyShownAtMs);
+            long remaining = Math.max(0L, notifyShowUntilMs - now);
+            float fadeIn = elapsed < REQUEST_NOTIFY_FADE_IN_MS
+                ? (float) elapsed / (float) REQUEST_NOTIFY_FADE_IN_MS : 1.0f;
+            float fadeOut = remaining < REQUEST_NOTIFY_FADE_OUT_MS
+                ? (float) remaining / (float) REQUEST_NOTIFY_FADE_OUT_MS : 1.0f;
+            float alpha = Math.max(0.05f, Math.min(1.0f, Math.min(fadeIn, fadeOut)));
+            return new RequestNotification(
+                notifyPendingCount,
+                notifyLatestTag,
+                notifyLatestTitle,
+                notifyLatestRequester,
+                alpha
+            );
+        }
+    }
+
+    private static String cleanNotifyField(String s) {
+        if (s == null) return "";
+        return s.replace('\r', ' ').replace('\n', ' ').trim();
+    }
+
     public static void copyToClipboard(String text, String toastLabel) {
         if (text == null || text.isEmpty()) return;
         boolean ok = false;
@@ -198,6 +341,8 @@ public final class InGameMenu {
             }
             if (menuOpen && !imGuiDetected) {
                 InGameGdxBackend.renderFrame();
+            } else if (!menuOpen && !imGuiDetected && !inPlayScreen && notifyHasPending) {
+                InGameGdxBackend.renderNotificationOverlay();
             }
         } catch (Throwable ignored) {}
         return System.currentTimeMillis();
@@ -208,7 +353,8 @@ public final class InGameMenu {
      */
     public static void onMainStateInput(MainState current) {
         try {
-            inPlayScreen = current != null && "BMSPlayer".equals(current.getClass().getSimpleName());
+            boolean nowInPlay = current != null && "BMSPlayer".equals(current.getClass().getSimpleName());
+            updatePlayScreenState(nowInPlay, System.currentTimeMillis());
             if (shouldSuppressGameInput()) {
                 return;
             }

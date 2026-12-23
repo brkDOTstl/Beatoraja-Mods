@@ -528,6 +528,7 @@ public final class AgentRuntime {
 
         queue.add(item);
         sessionRequestCount++;
+        InGameMenu.notifyNewRequest(item.tableTag, item.title, item.requesterName);
         if (config.sessionRequestLimit > 0 && sessionRequestCount >= config.sessionRequestLimit) {
             config.roomOpen = false;
             saveConfig();

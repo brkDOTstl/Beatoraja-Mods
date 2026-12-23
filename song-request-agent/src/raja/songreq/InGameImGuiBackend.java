@@ -81,6 +81,9 @@ public final class InGameImGuiBackend {
     // ImGuiWindowFlags / ImGuiCond / ImGuiTableFlags / ImGuiTableColumnFlags
     private static final int WIN_NO_COLLAPSE = 32;
     private static final int WIN_NO_SAVED_SETTINGS = 256;
+    private static final int WIN_NOTIFY_FLAGS =
+        1 | 2 | 4 | 8 | 32 | 64 | 256 | 512 | 4096 | 8192 | 262144 | 524288;
+    private static final int COND_ALWAYS = 1;
     private static final int COND_FIRST_USE_EVER = 4;
     private static final int TBL_ROW_BG = 64;
     private static final int TBL_BORDERS_INNER_H = 128;
@@ -105,7 +108,8 @@ public final class InGameImGuiBackend {
         + "解像度スタイルモードサイズ全体拡大率背景不透明度表示件数"
         + "黒曜ガラス枠線透過ライト全てのみ"
         + "ブロックリスト解除登録なしワード曲名作曲者追加登録済み"
-        + "★☆◆◇▼▲●○✓✕×–—…·：、。！？（）【】「」〜";
+        + "★☆◆◇▼▲●○✓✕×–—…·：、。！？（）【】「」〜"
+        + "新着件送信者通知";
 
     // Guaranteed Simplified Chinese UI glyphs & symbols rasterized in our CJK font atlas
     private static final String EXTRA_UI_GLYPHS_ZH =
@@ -120,7 +124,8 @@ public final class InGameImGuiBackend {
         + "分辨率预设样式模式二维码尺寸整体缩放背景不透明度显示条数显示倒计时显示上首成绩"
         + "黑曜玻璃悬浮描边纯净浅色语言切换简体中文"
         + "用户黑名单解封禁歌关键词添加删除原因匿名主播自选曲库谱面条"
-        + "★☆◆◇▼▲●○✓✕×–—…·：，。！？（）【】";
+        + "★☆◆◇▼▲●○✓✕×–—…·：，。！？（）【】"
+        + "新通知";
 
     private static final String[] JP_FONT_CANDIDATES = {
         "C:\\Windows\\Fonts\\YuGothM.ttc",
@@ -436,6 +441,16 @@ public final class InGameImGuiBackend {
 
         if (!InGameMenu.isMenuOpen()) {
             PENDING_SLIDERS.clear();
+            if (!InGameMenu.isInPlayScreen() && InGameMenu.hasPendingRequestNotification()) {
+                AgentRuntime notifyRt = AgentRuntime.get();
+                if (notifyRt != null) {
+                    try {
+                        drawRequestNotificationOverlay(notifyRt);
+                    } catch (Throwable t) {
+                        System.err.println("[RajaSongReq] ImGui notification overlay error: " + t);
+                    }
+                }
+            }
             return;
         }
 
@@ -453,6 +468,65 @@ public final class InGameImGuiBackend {
         } catch (Throwable t) {
             System.err.println("[RajaSongReq] ImGui frame exception: " + t);
         }
+    }
+
+    // =========================================================================
+    // Non-Play Top-Left Request Notification Overlay (click-through)
+    // =========================================================================
+
+    private static void drawRequestNotificationOverlay(AgentRuntime rt) throws Throwable {
+        InGameMenu.RequestNotification note = InGameMenu.getActiveRequestNotification(
+            System.currentTimeMillis(), rt.getQueuedSha256Order().length == 0
+        );
+        if (note == null) return;
+
+        currentLang = rt.effectiveLanguage();
+        float a = note.alpha;
+        mhSetNextWindowPos.invoke(18f, 18f, COND_ALWAYS, 0f, 0f);
+        mhSetNextWindowSizeConstraints.invoke(240f, 0f, 420f, 140f);
+        mhImBoolSet.invoke(imOpenFlag, true);
+
+        mhPushStyleColor.invoke(COL_WINDOW_BG, 0.055f, 0.075f, 0.115f, 0.92f * a);
+        mhPushStyleColor.invoke(COL_BORDER, 0.28f, 0.78f, 1.0f, 0.92f * a);
+        mhPushStyleVar1.invoke(VAR_WINDOW_ROUNDING, 8f);
+        mhPushStyleVar1.invoke(VAR_WINDOW_BORDER_SIZE, 1.5f);
+        mhPushStyleVar2.invoke(VAR_WINDOW_PADDING, 14f, 10f);
+        boolean fontPushed = false;
+        if (cjkReady && cjkFont != null) {
+            mhPushFont.invoke(cjkFont);
+            fontPushed = true;
+        }
+        try {
+            boolean visible = (boolean) mhBegin.invoke("##RajaSongReqNotify", imOpenFlag, WIN_NOTIFY_FLAGS);
+            try {
+                if (visible) {
+                    String header = note.count > 1
+                        ? tr("新着リクエスト (+" + note.count + "件)", "NEW REQUESTS (+" + note.count + ")", "新点歌通知 (+" + note.count + "首)")
+                        : tr("新着リクエスト", "NEW REQUEST", "新点歌通知");
+                    if (!note.tag.isEmpty()) {
+                        header = header + "  ·  " + note.tag;
+                    }
+                    String title = note.title.isEmpty() ? tr("無題の譜面", "Untitled chart", "未命名谱面") : note.title;
+                    String requester = note.requester.isEmpty()
+                        ? tr("送信者: 匿名", "By Anonymous", "点歌人: 匿名")
+                        : tr("送信者: ", "By ", "点歌人: ") + note.requester;
+                    mhTextColored.invoke(0.42f, 0.86f, 1.0f, a, truncate(header, 40));
+                    mhTextColored.invoke(0.95f, 0.97f, 1.0f, a, truncate(title, 38));
+                    mhTextColored.invoke(0.68f, 0.76f, 0.88f, 0.95f * a, truncate(requester, 40));
+                }
+            } finally {
+                mhEnd.invoke();
+            }
+        } finally {
+            if (fontPushed) mhPopFont.invoke();
+            mhPopStyleVar.invoke(3);
+            mhPopStyleColor.invoke(2);
+        }
+    }
+
+    private static String truncate(String s, int maxChars) {
+        if (s == null || s.length() <= maxChars) return s == null ? "" : s;
+        return s.substring(0, Math.max(1, maxChars - 1)) + "…";
     }
 
     // =========================================================================
