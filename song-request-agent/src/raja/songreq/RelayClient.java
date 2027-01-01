@@ -13,6 +13,7 @@ import java.net.http.WebSocketHandshakeException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -391,6 +392,9 @@ public final class RelayClient {
                     Map<String, Object> data = runtime.getDb().browseTable(
                         runtime.getConfig(), tableKey, folderOrder, offset, limit
                     );
+                    if (runtime.getConfig().isRiceIrMode()) {
+                        data = toRiceIrLibraryPayload(data);
+                    }
                     sendRpcReply(sender, reqId, data);
                     break;
                 }
@@ -401,6 +405,9 @@ public final class RelayClient {
                     Map<String, Object> data = runtime.getDb().searchCharts(
                         runtime.getConfig(), query, tableKey, limit
                     );
+                    if (runtime.getConfig().isRiceIrMode()) {
+                        data = toRiceIrLibraryPayload(data);
+                    }
                     sendRpcReply(sender, reqId, data);
                     break;
                 }
@@ -448,6 +455,55 @@ public final class RelayClient {
                     break;
             }
         } catch (Throwable ignored) {}
+    }
+
+    private Map<String, Object> toRiceIrLibraryPayload(Map<String, Object> compactResp) {
+        List<Object> rows = MiniJson.asList(compactResp != null ? compactResp.get("r") : null);
+        int total = MiniJson.num(compactResp, "t", rows != null ? rows.size() : 0);
+        List<Object> charts = new ArrayList<>();
+        if (rows != null) {
+            for (Object obj : rows) {
+                if (charts.size() >= 30) break;
+                List<Object> r = MiniJson.asList(obj);
+                if (r == null || r.size() < 4) continue;
+                String rowHash = r.get(0) != null ? String.valueOf(r.get(0)).trim().toLowerCase(Locale.ROOT) : "";
+                String title = r.get(1) != null ? String.valueOf(r.get(1)) : "";
+                String artist = r.get(2) != null ? String.valueOf(r.get(2)) : "";
+                String tableTag = r.get(3) != null ? String.valueOf(r.get(3)) : "";
+                int notes = (r.size() > 6 && r.get(6) instanceof Number) ? ((Number) r.get(6)).intValue() : 0;
+
+                String sha256 = rowHash.length() == 64 ? rowHash : "";
+                String md5 = rowHash.length() == 32 ? rowHash : "";
+                int level = 0;
+                int mode = 7;
+                int bpm = 0;
+                raja.songreq.SongReqModels.ChartEntry entry = !rowHash.isEmpty()
+                    ? runtime.getDb().findChart(sha256, md5)
+                    : null;
+                if (entry != null) {
+                    sha256 = entry.sha256 != null ? entry.sha256.toLowerCase(Locale.ROOT) : sha256;
+                    md5 = entry.md5 != null ? entry.md5.toLowerCase(Locale.ROOT) : md5;
+                    if (title.isEmpty()) title = entry.fullTitle();
+                    if (artist.isEmpty()) artist = entry.fullArtist();
+                    level = entry.level;
+                    mode = entry.mode;
+                    bpm = Math.max(entry.maxBpm, entry.minBpm);
+                    if (notes <= 0) notes = entry.notes;
+                }
+                charts.add(MiniJson.obj(
+                    "sha256", sha256,
+                    "md5", md5,
+                    "title", title,
+                    "artist", artist,
+                    "tableTag", tableTag,
+                    "level", level,
+                    "mode", SongReqModels.formatKeyMode(mode),
+                    "bpm", bpm,
+                    "notes", notes
+                ));
+            }
+        }
+        return MiniJson.obj("charts", charts, "total", total);
     }
 
     private void sendRpcReply(SerialWsSender sender, String reqId, Map<String, Object> payload) {
