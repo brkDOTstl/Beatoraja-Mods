@@ -7,7 +7,7 @@
                  "zh":  "Beatoraja Mods by BRKSTL"
              },
     "publisher":  "brkDOTstl",
-    "updatedAt":  "2027-01-01T09:38:49Z",
+    "updatedAt":  "2027-01-01T11:17:37Z",
     "retentionPolicy":  {
                             "maxReleases":  3,
                             "strategy":  "full-snapshot"
@@ -39,10 +39,10 @@
                                               "lr2oraja",
                                               "endless-dream"
                                           ],
-                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.2/songrequest.jar",
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.0/songrequest.jar",
                      "sha256":  "0f0d7a57a5fa6c69e0b7c6690abeb07b42be3bf829034e8ab44a8ba4a9a33fe6",
                      "sizeBytes":  286921,
-                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.2",
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
                      "enabledByDefault":  false
                  },
                  {
@@ -74,10 +74,10 @@
                                               "lr2oraja",
                                               "endless-dream"
                                           ],
-                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.2/rice-ir.jar",
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.0/rice-ir.jar",
                      "sha256":  "b8e3b8083b2903e838fe33933955e9ebd22f5edc4feb9c45c5e09d90230e9b8c",
                      "sizeBytes":  22750,
-                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.2",
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
                      "enabledByDefault":  false
                  },
                  {
@@ -106,10 +106,39 @@
                                               "lr2oraja",
                                               "endless-dream"
                                           ],
-                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.2/lr2skin-ext.jar",
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.0/lr2skin-ext.jar",
                      "sha256":  "d4898b4a1b874ccba5db976da123b1fc724dc39df00154f207db2592e9e7c68f",
                      "sizeBytes":  444576,
-                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.2",
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
+                     "enabledByDefault":  false
+                 },
+                 {
+                     "id":  "beatoraja.arena",
+                     "name":  {
+                                  "en":  "Arena Mode",
+                                  "ja":  "Arena モード",
+                                  "zh":  "Arena 对战"
+                              },
+                     "subtitle":  {
+                                      "en":  "Online 4P Arena matchmaking \u0026 BPL Battle mod (requires beatoraja-e Host Mod SPI)",
+                                      "ja":  "4人オンライン Arena・BPL Battle 対戦 Mod（beatoraja-e Host Mod SPI 必須）",
+                                      "zh":  "4 人联机 Arena 与 BPL Battle 对战 Mod（需要 beatoraja-e Host Mod SPI）"
+                                  },
+                     "version":  "1.0.0",
+                     "channel":  "stable",
+                     "loadKind":  "host-mod-spi",
+                     "installDir":  "mods",
+                     "fileName":  "beatoraja-arena-mod.jar",
+                     "requiredCapabilities":  [
+                                                  "hostModSpi"
+                                              ],
+                     "supportedClients":  [
+                                              "beatoraja-e"
+                                          ],
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.0/beatoraja-arena-mod.jar",
+                     "sha256":  "0f2eb0ee99908e371fff04975e918ad0436821edf7f04490d3d30fca458123df",
+                     "sizeBytes":  131034,
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
                      "enabledByDefault":  false
                  }
              ]
