@@ -340,9 +340,9 @@ public final class SongDbService {
                 List<ChartEntry> fl = tableFolderCharts.get(tableKey + "#" + f.order);
                 if (fl == null) continue;
                 for (ChartEntry c : fl) {
-                    if (!seen.add(c.sha256)) continue;
                     if (!matchesTokens(c.searchKey, tokens)) continue;
                     if (!matchesChartStaticRules(c, cfg)) continue;
+                    if (!seen.add(c.sha256)) continue;
                     matches++;
                     if (rows.size() < cap) {
                         TableMembership tm = new TableMembership(target.key, target.tag, target.name, f.name, f.order);
