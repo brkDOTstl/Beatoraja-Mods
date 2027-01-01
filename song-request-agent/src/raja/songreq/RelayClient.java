@@ -381,9 +381,35 @@ public final class RelayClient {
             switch (type) {
                 case "pong":
                     break;
-                case "sync_request":
+                case "sync_request": {
+                    if (runtime.getConfig().isRiceIrMode()) {
+                        Map<String, String> pending = runtime.getPendingRiceIrResolvesSnapshot();
+                        for (Map.Entry<String, String> e : pending.entrySet()) {
+                            sendRequestResolve(e.getKey(), e.getValue());
+                        }
+                        if (msg.containsKey("queued")) {
+                            List<Object> rawQueued = MiniJson.asList(msg.get("queued"));
+                            List<Map<String, Object>> parsed = new ArrayList<>();
+                            if (rawQueued != null) {
+                                for (Object o : rawQueued) {
+                                    Map<String, Object> m = MiniJson.asMap(o);
+                                    if (m != null) parsed.add(m);
+                                }
+                            }
+                            long rev = msg.get("revision") instanceof Number ? ((Number) msg.get("revision")).longValue() : -1L;
+                            runtime.reconcileRemoteQueue(rev, parsed);
+                        }
+                    }
                     schedulePushPublicState();
                     break;
+                }
+                case "request_resolve_ack": {
+                    String id = MiniJson.str(msg, "id", "");
+                    if (!id.isEmpty()) {
+                        runtime.ackPendingRiceIrResolve(id);
+                    }
+                    break;
+                }
                 case "viewer_browse": {
                     String tableKey = MiniJson.str(msg, "tableKey", "");
                     int folderOrder = MiniJson.num(msg, "folderOrder", -1);
@@ -432,14 +458,16 @@ public final class RelayClient {
                 case "request_added": {
                     Map<String, Object> item = MiniJson.asMap(msg.get("item"));
                     if (item != null) {
-                        runtime.ingestRemoteRequest(item);
+                        long rev = msg.get("revision") instanceof Number ? ((Number) msg.get("revision")).longValue() : -1L;
+                        runtime.ingestRemoteRequest(item, rev);
                     }
                     break;
                 }
                 case "request_withdrawn": {
                     String id = MiniJson.str(msg, "id", "");
                     if (!id.isEmpty()) {
-                        runtime.removeQueueItemByRemoteId(id);
+                        long rev = msg.get("revision") instanceof Number ? ((Number) msg.get("revision")).longValue() : -1L;
+                        runtime.removeQueueItemByRemoteId(id, rev);
                     }
                     break;
                 }

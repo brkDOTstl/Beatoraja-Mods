@@ -54,6 +54,8 @@ public final class AgentRuntime {
     private final List<FinishedResult> history = new ArrayList<>();
     private final Map<String, Long> userLastReqAt = new HashMap<>();
     private final Map<String, Long> recentFinishBySha = new HashMap<>();
+    private final Map<String, String> pendingRiceIrResolves = new LinkedHashMap<>();
+    private long lastRiceIrRevision = -1L;
     private volatile FinishedResult lastResult;
 
     private volatile String roomSlug;
@@ -592,24 +594,47 @@ public final class AgentRuntime {
     public synchronized boolean removeQueueItem(String id) {
         int idx = findQueueIndex(id);
         if (idx < 0) return false;
-        queue.remove(idx);
+        QueueItem removed = queue.remove(idx);
+        boolean isRemote = "rice-ir".equals(removed.source);
+        if (isRemote) {
+            pendingRiceIrResolves.put(id, "removed");
+        }
         markGameQueueDirty();
         persistRuntimeStatus(true);
         notifyListeners();
-        if (config.isRiceIrMode() && relayClient != null) {
+        if (isRemote && config.isRiceIrMode() && relayClient != null) {
             relayClient.sendRequestResolve(id, "removed");
         }
         return true;
     }
 
     public synchronized void ingestRemoteRequest(Map<String, Object> itemMap) {
+        ingestRemoteRequest(itemMap, -1L);
+    }
+
+    public synchronized void ingestRemoteRequest(Map<String, Object> itemMap, long revision) {
         if (itemMap == null) return;
+        if (revision >= 0L && revision < lastRiceIrRevision) return;
         String id = MiniJson.str(itemMap, "id", "").trim();
-        if (id.isEmpty() || findQueueIndex(id) >= 0) return;
+        if (id.isEmpty() || pendingRiceIrResolves.containsKey(id) || findQueueIndex(id) >= 0) {
+            if (revision >= 0L && revision > lastRiceIrRevision) lastRiceIrRevision = revision;
+            return;
+        }
+        QueueItem item = buildRemoteQueueItem(itemMap, id);
+        queue.add(item);
+        if (revision >= 0L && revision > lastRiceIrRevision) lastRiceIrRevision = revision;
+        InGameMenu.notifyNewRequest(item.tableTag, item.title, item.requesterName);
+        markGameQueueDirty();
+        persistRuntimeStatus(true);
+        notifyListeners();
+    }
+
+    private QueueItem buildRemoteQueueItem(Map<String, Object> itemMap, String id) {
         String sha256 = MiniJson.str(itemMap, "sha256", "").trim().toLowerCase(Locale.ROOT);
         ChartEntry chart = !sha256.isEmpty() ? db.findChart(sha256, "") : null;
         QueueItem item = new QueueItem();
         item.id = id;
+        item.source = "rice-ir";
         item.sha256 = !sha256.isEmpty() ? sha256 : (chart != null ? chart.sha256 : "");
         item.md5 = chart != null ? chart.md5 : "";
         String remoteTitle = MiniJson.str(itemMap, "title", "").trim();
@@ -635,21 +660,88 @@ public final class AgentRuntime {
         ScoreSummary prevScore = !item.sha256.isEmpty() ? db.getScore(item.sha256) : null;
         item.prevClear = prevScore != null ? prevScore.clear : 0;
         item.prevBp = prevScore != null ? prevScore.minbp : -1;
-        queue.add(item);
-        InGameMenu.notifyNewRequest(item.tableTag, item.title, item.requesterName);
-        markGameQueueDirty();
-        persistRuntimeStatus(true);
-        notifyListeners();
+        return item;
     }
 
     public synchronized boolean removeQueueItemByRemoteId(String id) {
+        return removeQueueItemByRemoteId(id, -1L);
+    }
+
+    public synchronized boolean removeQueueItemByRemoteId(String id, long revision) {
+        if (revision >= 0L && revision < lastRiceIrRevision) return false;
+        if (revision >= 0L && revision > lastRiceIrRevision) lastRiceIrRevision = revision;
+        pendingRiceIrResolves.remove(id);
         int idx = findQueueIndex(id);
         if (idx < 0) return false;
+        if (!"rice-ir".equals(queue.get(idx).source)) return false;
         queue.remove(idx);
         markGameQueueDirty();
         persistRuntimeStatus(true);
         notifyListeners();
         return true;
+    }
+
+    /**
+     * Reconciles only Rice IR-sourced queue items against an authoritative server snapshot.
+     * Preserves local/LAN items and avoids resurrecting items with pending local resolves.
+     */
+    public synchronized void reconcileRemoteQueue(long revision, List<Map<String, Object>> remoteQueued) {
+        if (remoteQueued == null) return;
+        if (revision >= 0L && revision < lastRiceIrRevision) return;
+
+        java.util.Set<String> remoteIds = new java.util.HashSet<>(remoteQueued.size() * 2 + 1);
+        for (Map<String, Object> m : remoteQueued) {
+            if (m == null) continue;
+            String id = MiniJson.str(m, "id", "").trim();
+            if (!id.isEmpty()) remoteIds.add(id);
+        }
+
+        // Clear pending resolves that the server already no longer lists as queued.
+        pendingRiceIrResolves.keySet().removeIf(id -> !remoteIds.contains(id));
+
+        boolean changed = false;
+        // 1. Prune only Rice IR items that disappeared (e.g. withdrawn while disconnected).
+        for (int i = queue.size() - 1; i >= 0; i--) {
+            QueueItem q = queue.get(i);
+            if ("rice-ir".equals(q.source) && !remoteIds.contains(q.id)) {
+                queue.remove(i);
+                changed = true;
+            }
+        }
+
+        // 2. Append missing remote items in authoritative server order; skip pending local resolves.
+        List<QueueItem> added = new ArrayList<>();
+        for (Map<String, Object> m : remoteQueued) {
+            if (m == null) continue;
+            String id = MiniJson.str(m, "id", "").trim();
+            if (id.isEmpty() || pendingRiceIrResolves.containsKey(id) || findQueueIndex(id) >= 0) continue;
+            QueueItem item = buildRemoteQueueItem(m, id);
+            queue.add(item);
+            added.add(item);
+            changed = true;
+        }
+
+        if (revision >= 0L && revision > lastRiceIrRevision) {
+            lastRiceIrRevision = revision;
+        }
+        if (changed) {
+            for (QueueItem item : added) {
+                InGameMenu.notifyNewRequest(item.tableTag, item.title, item.requesterName);
+            }
+            markGameQueueDirty();
+            persistRuntimeStatus(true);
+            notifyListeners();
+        }
+    }
+
+    public synchronized Map<String, String> getPendingRiceIrResolvesSnapshot() {
+        return new LinkedHashMap<>(pendingRiceIrResolves);
+    }
+
+    public synchronized void ackPendingRiceIrResolve(String id) {
+        if (id != null) {
+            pendingRiceIrResolves.remove(id);
+        }
     }
 
     public synchronized void clearQueue() {
@@ -776,9 +868,13 @@ public final class AgentRuntime {
             boolean shouldRemove = config.autoRemoveOnFinish && (!config.removeOnlyOnClear || newClear >= 4);
             if (shouldRemove) {
                 String finishedId = matchedQueue.id;
+                boolean isRemote = "rice-ir".equals(matchedQueue.source);
+                if (isRemote) {
+                    pendingRiceIrResolves.put(finishedId, "done");
+                }
                 queue.remove(matchedIdx);
                 markGameQueueDirty();
-                if (config.isRiceIrMode() && relayClient != null) {
+                if (isRemote && config.isRiceIrMode() && relayClient != null) {
                     relayClient.sendRequestResolve(finishedId, "done");
                 }
             } else {
@@ -837,6 +933,10 @@ public final class AgentRuntime {
         persistRuntimeStatus(true);
         notifyListeners();
 
+        if (!safeEq(oldRiceUrl, next.riceIrUrl) || !safeEq(oldRiceHandle, next.riceIrHandle)) {
+            lastRiceIrRevision = -1L;
+            pendingRiceIrResolves.clear();
+        }
         if (relayClient != null && (
             !safeEq(oldWs, next.workerWsUrl)
             || !safeEq(oldPub, next.workerPublicUrl)

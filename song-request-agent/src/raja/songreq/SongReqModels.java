@@ -600,6 +600,7 @@ public final class SongReqModels {
         public boolean pinned;
         public int prevClear;
         public int prevBp;
+        public String source = "local"; // local | rice-ir
 
         public Map<String, Object> toPublicMap() {
             return MiniJson.obj(
