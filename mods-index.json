@@ -7,7 +7,7 @@
                  "zh":  "Beatoraja Mods by BRKSTL"
              },
     "publisher":  "brkDOTstl",
-    "updatedAt":  "2027-01-01T08:51:46Z",
+    "updatedAt":  "2027-01-01T09:38:49Z",
     "retentionPolicy":  {
                             "maxReleases":  3,
                             "strategy":  "full-snapshot"
@@ -39,10 +39,10 @@
                                               "lr2oraja",
                                               "endless-dream"
                                           ],
-                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.1/songrequest.jar",
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.2/songrequest.jar",
                      "sha256":  "0f0d7a57a5fa6c69e0b7c6690abeb07b42be3bf829034e8ab44a8ba4a9a33fe6",
                      "sizeBytes":  286921,
-                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.1",
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.2",
                      "enabledByDefault":  false
                  },
                  {
@@ -74,10 +74,10 @@
                                               "lr2oraja",
                                               "endless-dream"
                                           ],
-                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.1/rice-ir.jar",
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.2/rice-ir.jar",
                      "sha256":  "b8e3b8083b2903e838fe33933955e9ebd22f5edc4feb9c45c5e09d90230e9b8c",
                      "sizeBytes":  22750,
-                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.1",
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.2",
                      "enabledByDefault":  false
                  },
                  {
@@ -92,7 +92,7 @@
                                       "ja":  "元ファイルを変更せずに LR2 スキンへ IIDX 機能と互換性を追加（0.2.0 で無効状態の構成は一度設定画面を開くと自動移行）",
                                       "zh":  "无损为原版 LR2 皮肤动态注入 IIDX 扩展与兼容层（若从旧 0.2.0 且磁盘已为 enabled=false 升级，请打开一次新版设置页自动迁移）"
                                   },
-                     "version":  "0.2.1",
+                     "version":  "0.2.2",
                      "channel":  "stable",
                      "loadKind":  "javaagent",
                      "installDir":  "mod/lr2skin-ext",
@@ -106,10 +106,10 @@
                                               "lr2oraja",
                                               "endless-dream"
                                           ],
-                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.1/lr2skin-ext.jar",
-                     "sha256":  "64545f280f9ab43679c1271e3f598adab195cd22594370373bd543807364b4a2",
-                     "sizeBytes":  439764,
-                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.1",
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.2/lr2skin-ext.jar",
+                     "sha256":  "d4898b4a1b874ccba5db976da123b1fc724dc39df00154f207db2592e9e7c68f",
+                     "sizeBytes":  444576,
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.2",
                      "enabledByDefault":  false
                  }
              ]
