@@ -1,112 +1,116 @@
 {
-  "schemaVersion": 1,
-  "feedId": "official.beatoraja-mods",
-  "name": {
-    "en": "Beatoraja Mods by BRKSTL",
-    "ja": "Beatoraja Mods by BRKSTL",
-    "zh": "Beatoraja Mods by BRKSTL"
-  },
-  "publisher": "brkDOTstl",
-  "updatedAt": "2027-01-01T08:18:53Z",
-  "retentionPolicy": {
-    "maxReleases": 3,
-    "strategy": "full-snapshot"
-  },
-  "mods": [
-    {
-      "id": "raja.songreq",
-      "name": {
-        "en": "Song Request",
-        "ja": "リクエスト",
-        "zh": "观众点歌"
-      },
-      "subtitle": {
-        "en": "Live viewer song request, difficulty tables & OBS overlay",
-        "ja": "配信リクエスト・難易度表・OBS オーバーレイ設定",
-        "zh": "直播观众点歌、难度表范围与 OBS 挂件设置"
-      },
-      "version": "1.2.0",
-      "channel": "stable",
-      "loadKind": "javaagent",
-      "installDir": "mod/songreq",
-      "fileName": "songrequest.jar",
-      "requiredCapabilities": [],
-      "supportedClients": [
-        "beatoraja-e",
-        "beatoraja",
-        "lr2oraja",
-        "endless-dream"
-      ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.0/songrequest.jar",
-      "sha256": "e324700cbc00953feee031896d3464788ab06003acb1c79dd08a318382299a92",
-      "sizeBytes": 281808,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.0",
-      "enabledByDefault": false
-    },
-    {
-      "id": "rice.ir",
-      "name": {
-        "en": "Rice IR",
-        "ja": "Rice IR",
-        "zh": "Rice IR"
-      },
-      "subtitle": {
-        "en": "Internet Ranking plugin (dual-rule & beatoraja-e detection on Enhanced)",
-        "ja": "IR プラグイン（beatoraja-e では双ルール同期・識別に対応）",
-        "zh": "IR 插件（beatoraja-e 额外支持双规则同步与客户端识别）"
-      },
-      "version": "0.2.0",
-      "channel": "stable",
-      "loadKind": "ir-plugin",
-      "installDir": "ir",
-      "fileName": "rice-ir.jar",
-      "requiredCapabilities": [
-        "irConnection"
-      ],
-      "enhancedCapabilities": [
-        "multiRuleIr"
-      ],
-      "supportedClients": [
-        "beatoraja-e",
-        "beatoraja",
-        "lr2oraja",
-        "endless-dream"
-      ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.0/rice-ir.jar",
-      "sha256": "b8e3b8083b2903e838fe33933955e9ebd22f5edc4feb9c45c5e09d90230e9b8c",
-      "sizeBytes": 22750,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.0",
-      "enabledByDefault": false
-    },
-    {
-      "id": "raja.lr2skin.ext",
-      "name": {
-        "en": "LR2Skin IIDX Extensions",
-        "ja": "LR2Skin IIDX 拡張",
-        "zh": "LR2Skin IIDX 运行时扩展"
-      },
-      "subtitle": {
-        "en": "Non-destructive runtime LR2Skin compatibility & IIDX overlays (upgrading from 0.2.0 with enabled=false: open settings once to auto-migrate)",
-        "ja": "元ファイルを変更せずに LR2 スキンへ IIDX 機能と互換性を追加（0.2.0 で無効状態の構成は一度設定画面を開くと自動移行）",
-        "zh": "无损为原版 LR2 皮肤动态注入 IIDX 扩展与兼容层（若从旧 0.2.0 且磁盘已为 enabled=false 升级，请打开一次新版设置页自动迁移）"
-      },
-      "version": "0.2.1",
-      "channel": "stable",
-      "loadKind": "javaagent",
-      "installDir": "mod/lr2skin-ext",
-      "fileName": "lr2skin-ext.jar",
-      "requiredCapabilities": [],
-      "supportedClients": [
-        "beatoraja-e",
-        "beatoraja",
-        "lr2oraja",
-        "endless-dream"
-      ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.0/lr2skin-ext.jar",
-      "sha256": "64545f280f9ab43679c1271e3f598adab195cd22594370373bd543807364b4a2",
-      "sizeBytes": 439764,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.0",
-      "enabledByDefault": false
-    }
-  ]
+    "schemaVersion":  1,
+    "feedId":  "official.beatoraja-mods",
+    "name":  {
+                 "en":  "Beatoraja Mods by BRKSTL",
+                 "ja":  "Beatoraja Mods by BRKSTL",
+                 "zh":  "Beatoraja Mods by BRKSTL"
+             },
+    "publisher":  "brkDOTstl",
+    "updatedAt":  "2027-01-01T08:51:46Z",
+    "retentionPolicy":  {
+                            "maxReleases":  3,
+                            "strategy":  "full-snapshot"
+                        },
+    "mods":  [
+                 {
+                     "id":  "raja.songreq",
+                     "name":  {
+                                  "en":  "Song Request",
+                                  "ja":  "リクエスト",
+                                  "zh":  "观众点歌"
+                              },
+                     "subtitle":  {
+                                      "en":  "Live viewer song request, difficulty tables \u0026 OBS overlay",
+                                      "ja":  "配信リクエスト・難易度表・OBSオーバーレイ設定",
+                                      "zh":  "直播观众点歌、难度表范围与 OBS 挂件设置"
+                                  },
+                     "version":  "1.2.1",
+                     "channel":  "stable",
+                     "loadKind":  "javaagent",
+                     "installDir":  "mod/songreq",
+                     "fileName":  "songrequest.jar",
+                     "requiredCapabilities":  [
+
+                                              ],
+                     "supportedClients":  [
+                                              "beatoraja-e",
+                                              "beatoraja",
+                                              "lr2oraja",
+                                              "endless-dream"
+                                          ],
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.1/songrequest.jar",
+                     "sha256":  "0f0d7a57a5fa6c69e0b7c6690abeb07b42be3bf829034e8ab44a8ba4a9a33fe6",
+                     "sizeBytes":  286921,
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.1",
+                     "enabledByDefault":  false
+                 },
+                 {
+                     "id":  "rice.ir",
+                     "name":  {
+                                  "en":  "Rice IR",
+                                  "ja":  "Rice IR",
+                                  "zh":  "Rice IR"
+                              },
+                     "subtitle":  {
+                                      "en":  "Internet Ranking plugin (dual-rule \u0026 beatoraja-e detection on Enhanced)",
+                                      "ja":  "IR プラグイン（beatoraja-e では双ルール同期・識別に対応）",
+                                      "zh":  "IR 插件（beatoraja-e 额外支持双规则同步与客户端识别）"
+                                  },
+                     "version":  "0.2.0",
+                     "channel":  "stable",
+                     "loadKind":  "ir-plugin",
+                     "installDir":  "ir",
+                     "fileName":  "rice-ir.jar",
+                     "requiredCapabilities":  [
+                                                  "irConnection"
+                                              ],
+                     "enhancedCapabilities":  [
+                                                  "multiRuleIr"
+                                              ],
+                     "supportedClients":  [
+                                              "beatoraja-e",
+                                              "beatoraja",
+                                              "lr2oraja",
+                                              "endless-dream"
+                                          ],
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.1/rice-ir.jar",
+                     "sha256":  "b8e3b8083b2903e838fe33933955e9ebd22f5edc4feb9c45c5e09d90230e9b8c",
+                     "sizeBytes":  22750,
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.1",
+                     "enabledByDefault":  false
+                 },
+                 {
+                     "id":  "raja.lr2skin.ext",
+                     "name":  {
+                                  "en":  "LR2Skin IIDX Extensions",
+                                  "ja":  "LR2Skin IIDX 拡張",
+                                  "zh":  "LR2Skin IIDX 运行时扩展"
+                              },
+                     "subtitle":  {
+                                      "en":  "Non-destructive runtime LR2Skin compatibility \u0026 IIDX overlays (upgrading from 0.2.0 with enabled=false: open settings once to auto-migrate)",
+                                      "ja":  "元ファイルを変更せずに LR2 スキンへ IIDX 機能と互換性を追加（0.2.0 で無効状態の構成は一度設定画面を開くと自動移行）",
+                                      "zh":  "无损为原版 LR2 皮肤动态注入 IIDX 扩展与兼容层（若从旧 0.2.0 且磁盘已为 enabled=false 升级，请打开一次新版设置页自动迁移）"
+                                  },
+                     "version":  "0.2.1",
+                     "channel":  "stable",
+                     "loadKind":  "javaagent",
+                     "installDir":  "mod/lr2skin-ext",
+                     "fileName":  "lr2skin-ext.jar",
+                     "requiredCapabilities":  [
+
+                                              ],
+                     "supportedClients":  [
+                                              "beatoraja-e",
+                                              "beatoraja",
+                                              "lr2oraja",
+                                              "endless-dream"
+                                          ],
+                     "downloadUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.3.1/lr2skin-ext.jar",
+                     "sha256":  "64545f280f9ab43679c1271e3f598adab195cd22594370373bd543807364b4a2",
+                     "sizeBytes":  439764,
+                     "releaseNotesUrl":  "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.3.1",
+                     "enabledByDefault":  false
+                 }
+             ]
 }
