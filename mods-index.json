@@ -17,8 +17,8 @@
       "id": "raja.songreq",
       "name": {
         "en": "Song Request",
-        "ja": "配信リクエスト MOD",
-        "zh": "直播观众点歌"
+        "ja": "リクエスト",
+        "zh": "观众点歌"
       },
       "subtitle": {
         "en": "Live viewer song request, difficulty tables & OBS overlay",
