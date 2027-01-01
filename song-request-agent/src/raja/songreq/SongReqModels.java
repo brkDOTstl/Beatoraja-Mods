@@ -88,6 +88,10 @@ public final class SongReqModels {
         public int port = 2626;
         public String workerPublicUrl = DEFAULT_WORKER_PUBLIC_URL;
         public String workerWsUrl = DEFAULT_WORKER_WS_URL;
+        public String relayProvider = "relay"; // relay | rice-ir
+        public String riceIrUrl = "https://ir.otogame-lab.com";
+        public String riceIrHandle = "";
+        public String riceIrToken = "";
         public String lanPin = "";
         public int maxQueueSize = 20;
         public int maxPerUser = 3;
@@ -140,6 +144,10 @@ public final class SongReqModels {
                 "port", port,
                 "workerPublicUrl", workerPublicUrl,
                 "workerWsUrl", workerWsUrl,
+                "relayProvider", relayProvider,
+                "riceIrUrl", riceIrUrl,
+                "riceIrHandle", riceIrHandle,
+                "riceIrToken", riceIrToken,
                 "lanPin", lanPin,
                 "maxQueueSize", maxQueueSize,
                 "maxPerUser", maxPerUser,
@@ -192,15 +200,16 @@ public final class SongReqModels {
             c.port = clamp(MiniJson.num(m, "port", 2626), 1024, 65535);
             String rawPub = trimSlash(MiniJson.str(m, "workerPublicUrl", ""));
             String rawWs = trimSlash(MiniJson.str(m, "workerWsUrl", ""));
-            if (isLegacyOrBlankUrl(rawPub)) {
-                c.workerPublicUrl = DEFAULT_WORKER_PUBLIC_URL;
-                c.workerWsUrl = DEFAULT_WORKER_WS_URL;
-            } else {
-                c.workerPublicUrl = rawPub;
-                c.workerWsUrl = isLegacyOrBlankUrl(rawWs)
-                    ? deriveWsUrl(c.workerPublicUrl)
-                    : rawWs;
-            }
+            c.workerPublicUrl = isLegacyOrBlankUrl(rawPub) ? DEFAULT_WORKER_PUBLIC_URL : rawPub;
+            c.workerWsUrl = isLegacyOrBlankUrl(rawPub)
+                ? DEFAULT_WORKER_WS_URL
+                : (isLegacyOrBlankUrl(rawWs) ? deriveWsUrl(c.workerPublicUrl) : rawWs);
+            String rawProvider = MiniJson.str(m, "relayProvider", "relay").trim().toLowerCase(Locale.ROOT);
+            c.relayProvider = "rice-ir".equals(rawProvider) ? "rice-ir" : "relay";
+            String rawRiceUrl = trimSlash(MiniJson.str(m, "riceIrUrl", "https://ir.otogame-lab.com"));
+            c.riceIrUrl = rawRiceUrl.isEmpty() ? "https://ir.otogame-lab.com" : rawRiceUrl;
+            c.riceIrHandle = MiniJson.str(m, "riceIrHandle", "").trim().toLowerCase(Locale.ROOT);
+            c.riceIrToken = MiniJson.str(m, "riceIrToken", "").trim();
             c.lanPin = MiniJson.str(m, "lanPin", "").trim();
             c.maxQueueSize = clamp(MiniJson.num(m, "maxQueueSize", 20), 1, 200);
             c.maxPerUser = clamp(MiniJson.num(m, "maxPerUser", 3), 1, 50);
@@ -274,6 +283,13 @@ public final class SongReqModels {
                 }
             }
             return c;
+        }
+
+        public boolean isRiceIrMode() {
+            return "rice-ir".equalsIgnoreCase(relayProvider)
+                && riceIrUrl != null && !riceIrUrl.trim().isEmpty()
+                && riceIrHandle != null && !riceIrHandle.trim().isEmpty()
+                && riceIrToken != null && !riceIrToken.trim().isEmpty();
         }
 
         public static String deriveWsUrl(String publicUrl) {

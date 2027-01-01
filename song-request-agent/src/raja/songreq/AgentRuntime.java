@@ -596,6 +596,59 @@ public final class AgentRuntime {
         markGameQueueDirty();
         persistRuntimeStatus(true);
         notifyListeners();
+        if (config.isRiceIrMode() && relayClient != null) {
+            relayClient.sendRequestResolve(id, "removed");
+        }
+        return true;
+    }
+
+    public synchronized void ingestRemoteRequest(Map<String, Object> itemMap) {
+        if (itemMap == null) return;
+        String id = MiniJson.str(itemMap, "id", "").trim();
+        if (id.isEmpty() || findQueueIndex(id) >= 0) return;
+        String sha256 = MiniJson.str(itemMap, "sha256", "").trim().toLowerCase(Locale.ROOT);
+        ChartEntry chart = !sha256.isEmpty() ? db.findChart(sha256, "") : null;
+        QueueItem item = new QueueItem();
+        item.id = id;
+        item.sha256 = !sha256.isEmpty() ? sha256 : (chart != null ? chart.sha256 : "");
+        item.md5 = chart != null ? chart.md5 : "";
+        String remoteTitle = MiniJson.str(itemMap, "title", "").trim();
+        item.title = !remoteTitle.isEmpty() ? remoteTitle : (chart != null ? chart.fullTitle() : "Unknown");
+        item.artist = chart != null ? chart.fullArtist() : "";
+        String remoteTag = MiniJson.str(itemMap, "tableTag", "").trim();
+        TableMembership tm = chart != null ? db.bestVisibleMembership(chart, config, null) : null;
+        item.tableKey = tm != null ? tm.tableKey : "";
+        item.tableTag = !remoteTag.isEmpty() ? remoteTag : (tm != null ? tm.tableTag : (chart != null ? SongReqModels.formatKeyMode(chart.mode) : ""));
+        int lvl = MiniJson.num(itemMap, "level", -1);
+        item.tableLevel = lvl >= 0 ? ("Lv." + lvl) : (tm != null ? tm.folderName : "");
+        item.bpm = chart != null ? Math.max(chart.maxBpm, chart.minBpm) : 0;
+        item.notes = chart != null ? chart.notes : 0;
+        item.lengthSec = chart != null ? chart.lengthSec : 0;
+        String reqBy = MiniJson.str(itemMap, "requestedBy", "").trim();
+        item.requesterName = reqBy.isEmpty() ? I18n.defaultRequester(effectiveLanguage()) : reqBy;
+        item.note = MiniJson.str(itemMap, "note", "").trim();
+        item.fingerprintHash = "";
+        item.ipHash = "";
+        Object createdObj = itemMap.get("createdAt");
+        item.createdAt = createdObj instanceof Number ? ((Number) createdObj).longValue() : System.currentTimeMillis();
+        item.pinned = false;
+        ScoreSummary prevScore = !item.sha256.isEmpty() ? db.getScore(item.sha256) : null;
+        item.prevClear = prevScore != null ? prevScore.clear : 0;
+        item.prevBp = prevScore != null ? prevScore.minbp : -1;
+        queue.add(item);
+        InGameMenu.notifyNewRequest(item.tableTag, item.title, item.requesterName);
+        markGameQueueDirty();
+        persistRuntimeStatus(true);
+        notifyListeners();
+    }
+
+    public synchronized boolean removeQueueItemByRemoteId(String id) {
+        int idx = findQueueIndex(id);
+        if (idx < 0) return false;
+        queue.remove(idx);
+        markGameQueueDirty();
+        persistRuntimeStatus(true);
+        notifyListeners();
         return true;
     }
 
@@ -722,8 +775,12 @@ public final class AgentRuntime {
         if (matchedIdx >= 0) {
             boolean shouldRemove = config.autoRemoveOnFinish && (!config.removeOnlyOnClear || newClear >= 4);
             if (shouldRemove) {
+                String finishedId = matchedQueue.id;
                 queue.remove(matchedIdx);
                 markGameQueueDirty();
+                if (config.isRiceIrMode() && relayClient != null) {
+                    relayClient.sendRequestResolve(finishedId, "done");
+                }
             } else {
                 matchedQueue.prevClear = Math.max(matchedQueue.prevClear, newClear);
                 if (minbp >= 0 && (matchedQueue.prevBp < 0 || minbp < matchedQueue.prevBp)) {
@@ -756,6 +813,10 @@ public final class AgentRuntime {
         }
         String oldWs = config.workerWsUrl;
         String oldPub = config.workerPublicUrl;
+        String oldProvider = config.relayProvider;
+        String oldRiceUrl = config.riceIrUrl;
+        String oldRiceHandle = config.riceIrHandle;
+        String oldRiceToken = config.riceIrToken;
         String oldFolder = config.folderName;
         boolean wasOpen = config.roomOpen;
         Config next = Config.fromMap(merged);
@@ -776,7 +837,14 @@ public final class AgentRuntime {
         persistRuntimeStatus(true);
         notifyListeners();
 
-        if (relayClient != null && (!safeEq(oldWs, next.workerWsUrl) || !safeEq(oldPub, next.workerPublicUrl))) {
+        if (relayClient != null && (
+            !safeEq(oldWs, next.workerWsUrl)
+            || !safeEq(oldPub, next.workerPublicUrl)
+            || !safeEq(oldProvider, next.relayProvider)
+            || !safeEq(oldRiceUrl, next.riceIrUrl)
+            || !safeEq(oldRiceHandle, next.riceIrHandle)
+            || !safeEq(oldRiceToken, next.riceIrToken)
+        )) {
             relayClient.reconnectWithNewRoom();
         }
     }

@@ -6,6 +6,7 @@ import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.SocketAddress;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.net.http.WebSocketHandshakeException;
@@ -75,12 +76,20 @@ public final class RelayClient {
         SerialWsSender sender = activeSender;
         activeSender = null;
         if (sender != null) {
+            boolean riceMode = runtime.getConfig().isRiceIrMode();
             sender.closeAndSendFinal(
-                MiniJson.stringify(MiniJson.obj("type", "close_room")),
+                riceMode ? null : MiniJson.stringify(MiniJson.obj("type", "close_room")),
                 "Game closed"
             );
         }
         scheduler.shutdownNow();
+    }
+
+    public void sendRequestResolve(String id, String status) {
+        if (id == null || id.isEmpty() || stopped.get()) return;
+        SerialWsSender sender = activeSender;
+        if (sender == null) return;
+        sender.send(MiniJson.stringify(MiniJson.obj("type", "request_resolve", "id", id, "status", status)));
     }
 
     private static ProxySelector buildSmartProxySelector() {
@@ -227,23 +236,38 @@ public final class RelayClient {
     private void connect() {
         if (stopped.get()) return;
         Config cfg = runtime.getConfig();
-        String wsBase = cfg.workerWsUrl != null ? cfg.workerWsUrl : "";
-        if (wsBase.isEmpty() && cfg.workerPublicUrl != null && !cfg.workerPublicUrl.isEmpty()) {
-            wsBase = Config.deriveWsUrl(cfg.workerPublicUrl);
+        String url;
+        String authHeader = null;
+        if (cfg.isRiceIrMode()) {
+            String base = Config.deriveWsUrl(cfg.riceIrUrl);
+            if (base.isEmpty()) {
+                runtime.setWorkerConnectionState(false, "no_url", "");
+                return;
+            }
+            url = base + "/ws/profile/" + URLEncoder.encode(cfg.riceIrHandle, StandardCharsets.UTF_8) + "/host";
+            authHeader = "Bearer " + cfg.riceIrToken;
+        } else {
+            String wsBase = cfg.workerWsUrl != null ? cfg.workerWsUrl : "";
+            if (wsBase.isEmpty() && cfg.workerPublicUrl != null && !cfg.workerPublicUrl.isEmpty()) {
+                wsBase = Config.deriveWsUrl(cfg.workerPublicUrl);
+            }
+            if (wsBase.isEmpty()) {
+                runtime.setWorkerConnectionState(false, "no_url", "");
+                return;
+            }
+            url = wsBase + "/ws/host?room=" + runtime.getRoomSlug() + "&secret=" + runtime.getHostSecret();
         }
-        if (wsBase.isEmpty()) {
-            runtime.setWorkerConnectionState(false, "no_url", "");
-            return;
-        }
-        String url = wsBase + "/ws/host?room=" + runtime.getRoomSlug() + "&secret=" + runtime.getHostSecret();
         final long myGen = generation;
         runtime.setWorkerConnectionState(false, "connecting", "");
         closeSocketQuietly("reconnect");
         try {
             Listener listener = new Listener(myGen);
-            http.newWebSocketBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
-                .buildAsync(URI.create(url), listener)
+            WebSocket.Builder builder = http.newWebSocketBuilder()
+                .connectTimeout(Duration.ofSeconds(10));
+            if (authHeader != null) {
+                builder.header("Authorization", authHeader);
+            }
+            builder.buildAsync(URI.create(url), listener)
                 .whenComplete((ws, err) -> {
                     if (stopped.get() || myGen != generation) {
                         if (ws != null) {
@@ -396,6 +420,20 @@ public final class RelayClient {
                         sha256, md5, tableKey, nickname, note, fp, ip, viewerLang
                     );
                     sendRpcReply(sender, reqId, result);
+                    break;
+                }
+                case "request_added": {
+                    Map<String, Object> item = MiniJson.asMap(msg.get("item"));
+                    if (item != null) {
+                        runtime.ingestRemoteRequest(item);
+                    }
+                    break;
+                }
+                case "request_withdrawn": {
+                    String id = MiniJson.str(msg, "id", "");
+                    if (!id.isEmpty()) {
+                        runtime.removeQueueItemByRemoteId(id);
+                    }
                     break;
                 }
                 case "viewer_withdraw": {

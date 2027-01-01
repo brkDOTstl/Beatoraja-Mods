@@ -223,7 +223,7 @@ public final class BeatorajaBridge {
     }
 
     private static SongData[] reorderByHash(SongData[] fetched, String[] desiredHashes) {
-        if (fetched.length <= 1) return fetched;
+        if (fetched.length == 0 || desiredHashes.length == 0) return new SongData[0];
         java.util.Map<String, SongData> bySha = new java.util.HashMap<>(fetched.length * 2);
         for (SongData s : fetched) {
             if (s != null && s.getSha256() != null) {

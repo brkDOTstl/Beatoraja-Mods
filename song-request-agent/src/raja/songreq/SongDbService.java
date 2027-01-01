@@ -444,7 +444,7 @@ public final class SongDbService {
 
         int userCount = 0;
         for (QueueItem q : currentQueue) {
-            if (q.sha256.equalsIgnoreCase(chart.sha256)) {
+            if (!cfg.allowDuplicates && q.sha256.equalsIgnoreCase(chart.sha256)) {
                 return I18n.errAlreadyQueued(resolvedLang);
             }
             if (requesterFingerprint != null && !requesterFingerprint.isEmpty()
