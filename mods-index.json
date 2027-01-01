@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "feedId": "official.beatoraja-mods",
+  "name": {
+    "en": "Beatoraja Official MODs",
+    "ja": "Beatoraja 公式 MOD フィード",
+    "zh": "Beatoraja 官方 MOD 源"
+  },
+  "publisher": "brkDOTstl",
+  "updatedAt": "2027-01-01T07:15:00Z",
+  "retentionPolicy": {
+    "maxReleases": 3,
+    "strategy": "full-snapshot"
+  },
+  "mods": [
+    {
+      "id": "raja.songreq",
+      "name": {
+        "en": "Song Request",
+        "ja": "配信リクエスト MOD",
+        "zh": "直播观众点歌"
+      },
+      "subtitle": {
+        "en": "Live viewer song request, difficulty tables & OBS overlay",
+        "ja": "配信リクエスト・難易度表・OBS オーバーレイ設定",
+        "zh": "直播观众点歌、难度表范围与 OBS 挂件设置"
+      },
+      "version": "1.1.0",
+      "channel": "stable",
+      "loadKind": "javaagent",
+      "installDir": "mod/songreq",
+      "fileName": "songrequest.jar",
+      "requiredCapabilities": [],
+      "supportedClients": ["beatoraja-e", "beatoraja", "lr2oraja", "endless-dream"],
+      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.1.0/songrequest.jar",
+      "sha256": "8f8627a7b52449c8cb9dc858e698bad9c2c42786ff78b05dcaa24a90fb2f5562",
+      "sizeBytes": 276688,
+      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.1.0",
+      "enabledByDefault": false
+    },
+    {
+      "id": "rice.ir",
+      "name": {
+        "en": "Rice IR",
+        "ja": "Rice IR",
+        "zh": "Rice IR"
+      },
+      "subtitle": {
+        "en": "Internet Ranking plugin (dual-rule & beatoraja-e detection on Enhanced)",
+        "ja": "IR プラグイン（beatoraja-e では双ルール同期・識別に対応）",
+        "zh": "IR 插件（beatoraja-e 额外支持双规则同步与客户端识别）"
+      },
+      "version": "0.2.0",
+      "channel": "stable",
+      "loadKind": "ir-plugin",
+      "installDir": "ir",
+      "fileName": "rice-ir.jar",
+      "requiredCapabilities": ["irConnection"],
+      "enhancedCapabilities": ["multiRuleIr"],
+      "supportedClients": ["beatoraja-e", "beatoraja", "lr2oraja", "endless-dream"],
+      "downloadUrl": "https://ir.otogame-lab.com/download/rice-ir.jar",
+      "sha256": "b8e3b8083b2903e838fe33933955e9ebd22f5edc4feb9c45c5e09d90230e9b8c",
+      "sizeBytes": 22750,
+      "releaseNotesUrl": "https://ir.otogame-lab.com",
+      "enabledByDefault": false
+    }
+  ]
+}
