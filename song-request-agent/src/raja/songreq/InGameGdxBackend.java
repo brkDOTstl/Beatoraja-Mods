@@ -390,18 +390,24 @@ public final class InGameGdxBackend {
             );
         }
 
-        // Open / Pause toggle button
-        float openW = 128f;
+        // 3-mode visibility cycle button: public (QR+IR) -> qr_only (QR only) -> closed (off)
+        float openW = 152f;
         float openX = copyX - 6f - openW;
-        if (cfg.roomOpen) {
-            if (button(openX, y, openW, 26f, tr("受付中 (停止)", "OPEN (Pause)", "接单中 (点击暂停)"), C_GREEN, C_GREEN_HOV)) {
-                rt.setRoomOpen(false);
-                InGameMenu.showToast(tr("リクエスト受付を停止しました", "Room paused", "已暂停接单"), false);
+        String vis = Config.normalizeVisibility(cfg.visibility);
+        if ("public".equals(vis) && cfg.roomOpen) {
+            if (button(openX, y, openW, 26f, tr("公開(QR+IR) ▸QR限定", "PUBLIC (QR+IR)", "公开(QR+网站)"), C_GREEN, C_GREEN_HOV)) {
+                rt.setVisibility("qr_only");
+                InGameMenu.showToast(tr("QRコード限定に変更しました", "Set to QR code only", "已切换为仅限二维码"), false);
+            }
+        } else if ("qr_only".equals(vis) && cfg.roomOpen) {
+            if (button(openX, y, openW, 26f, tr("QR限定 ▸非公開", "QR ONLY", "仅限二维码"), C_GOLD, C_BTN_HOV)) {
+                rt.setVisibility("closed");
+                InGameMenu.showToast(tr("受付を非公開(終了)にしました", "Set to closed", "已切换为关闭不接单"), false);
             }
         } else {
-            if (button(openX, y, openW, 26f, tr("停止中 (再開)", "PAUSED (Open)", "已暂停 (点击开单)"), C_RED, C_RED_HOV)) {
-                rt.setRoomOpen(true);
-                InGameMenu.showToast(tr("リクエスト受付を開始しました", "Room opened", "已开启接单"), false);
+            if (button(openX, y, openW, 26f, tr("非公開 ▸公開", "CLOSED (Off)", "已关闭 (点击公开)"), C_RED, C_RED_HOV)) {
+                rt.setVisibility("public");
+                InGameMenu.showToast(tr("公開(QR+IR)に変更しました", "Set to public (QR + IR)", "已切换为公开(QR+网站)"), false);
             }
         }
 

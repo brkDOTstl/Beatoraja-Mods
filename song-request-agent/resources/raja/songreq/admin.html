@@ -1028,6 +1028,10 @@ const I18N = {
     roomClosedTitle: '受付停止中',
     roomOpenSub: 'リスナーは譜面の検索とリクエストが可能です',
     roomClosedSub: '現在は閲覧のみ可能で、新規リクエストは停止中です',
+    visPublic: '公開(QR+IR)',
+    visQrOnly: 'QR限定',
+    visClosed: '非公開',
+    visQrSub: 'QR コードを読み取った視聴者のみリクエスト可能です',
     intakeTimerTitle: '受付タイマー（自動締切）',
     minUnit: m => m + '分',
     addMinUnit: m => '+' + m + '分',
@@ -1322,6 +1326,10 @@ const I18N = {
     roomClosedTitle: 'Closed · Requests Paused',
     roomOpenSub: 'Viewers can browse charts and submit requests',
     roomClosedSub: 'Viewers can browse only; new requests are paused',
+    visPublic: 'Public (QR+IR)',
+    visQrOnly: 'QR Only',
+    visClosed: 'Closed',
+    visQrSub: 'Only viewers with the QR code link can request songs',
     intakeTimerTitle: 'Timed Request Window',
     minUnit: m => m + 'm',
     addMinUnit: m => '+' + m + 'm',
@@ -1616,6 +1624,10 @@ const I18N = {
     roomClosedTitle: '已打烊 · 暂停接单',
     roomOpenSub: '观众端可正常浏览与提交点歌',
     roomClosedSub: '观众端当前仅可浏览，不可提交',
+    visPublic: '公开(QR+网站)',
+    visQrOnly: '仅限二维码',
+    visClosed: '关闭',
+    visQrSub: '仅限通过二维码链接点歌，网站端不开放',
     intakeTimerTitle: '限时点歌倒计时',
     minUnit: m => m + '分',
     addMinUnit: m => '+' + m + '分',
@@ -2324,7 +2336,10 @@ function renderRightSidebar() {
   if (!state) return;
   const t = L();
   const cfg = state.config || {};
-  const open = cfg.roomOpen !== false;
+  const vis = (cfg.visibility === 'qr_only' || cfg.visibility === 'closed' || cfg.visibility === 'public')
+    ? cfg.visibility
+    : (cfg.roomOpen !== false ? 'public' : 'closed');
+  const open = vis !== 'closed' && cfg.roomOpen !== false;
   const folder = cfg.folderName || '[REQUEST]';
   const menuKey = cfg.inGameMenuKey || 'HOME';
   const cfgLang = String(cfg.language || 'auto').toLowerCase();
@@ -2343,13 +2358,18 @@ function renderRightSidebar() {
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
           '<span class="status-led"></span>' +
           '<div style="min-width:0">' +
-            '<div class="card-title">' + esc(open ? t.roomOpenTitle : t.roomClosedTitle) + '</div>' +
-            '<div style="font-size:11.5px;margin-top:1px;color:' + (open ? 'var(--ok)' : 'var(--danger)') + '">' +
-              esc(open ? t.roomOpenSub : t.roomClosedSub) +
+            '<div class="card-title">' + esc(vis === 'closed' || !open ? t.roomClosedTitle : vis === 'qr_only' ? t.visQrOnly : t.roomOpenTitle) + '</div>' +
+            '<div style="font-size:11.5px;margin-top:1px;color:' + (open ? (vis === 'qr_only' ? 'var(--warn)' : 'var(--ok)') : 'var(--danger)') + '">' +
+              esc(vis === 'closed' || !open ? t.roomClosedSub : vis === 'qr_only' ? t.visQrSub : t.roomOpenSub) +
             '</div>' +
           '</div>' +
         '</div>' +
         uiSwitch(open, 'data-action="toggle-room-open"') +
+      '</div>' +
+      '<div class="rail-section" style="display:flex;gap:5px;flex-wrap:wrap">' +
+        [['public', t.visPublic], ['qr_only', t.visQrOnly], ['closed', t.visClosed]].map(pair =>
+          '<button type="button" data-action="set-visibility" data-val="' + pair[0] + '" class="mini-chip-btn' + (vis === pair[0] ? ' active' : '') + '" style="' + (vis === pair[0] ? 'border-color:var(--accent);color:var(--accent);font-weight:700' : '') + '">' + esc(pair[1]) + '</button>'
+        ).join('') +
       '</div>' +
 
       '<div class="rail-section">' +
@@ -3222,7 +3242,11 @@ document.addEventListener('click', async e => {
       }, 30);
     } else if (act === 'toggle-room-open') {
       const nextOpen = state.config.roomOpen === false;
-      await saveConfigPatch({ roomOpen: nextOpen }, nextOpen ? L().toastRoomOpened : L().toastRoomClosed);
+      await saveConfigPatch({ roomOpen: nextOpen, visibility: nextOpen ? 'public' : 'closed' }, nextOpen ? L().toastRoomOpened : L().toastRoomClosed);
+    } else if (act === 'set-visibility') {
+      const nextVis = el.getAttribute('data-val') || 'public';
+      const msg = nextVis === 'closed' ? L().toastRoomClosed : (nextVis === 'qr_only' ? L().visQrOnly : L().toastRoomOpened);
+      await saveConfigPatch({ visibility: nextVis, roomOpen: nextVis !== 'closed' }, msg);
     } else if (act === 'copy-viewer') {
       copyText(state.publicViewerUrl || '', L().toastCopiedViewer);
     } else if (act === 'copy-obs') {

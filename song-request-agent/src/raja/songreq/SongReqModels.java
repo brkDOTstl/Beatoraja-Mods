@@ -80,6 +80,7 @@ public final class SongReqModels {
 
         public boolean enabled = true;
         public boolean roomOpen = true;
+        public String visibility = "public"; // public | qr_only | closed
         public String roomName = "";
         public String folderName = "[REQUEST]";
         public String language = I18n.AUTO;       // auto | ja | en | zh
@@ -136,6 +137,7 @@ public final class SongReqModels {
             return MiniJson.obj(
                 "enabled", enabled,
                 "roomOpen", roomOpen,
+                "visibility", visibility,
                 "roomName", roomName,
                 "folderName", folderName,
                 "language", language,
@@ -187,6 +189,14 @@ public final class SongReqModels {
             if (m == null) return c;
             c.enabled = MiniJson.bool(m, "enabled", true);
             c.roomOpen = MiniJson.bool(m, "roomOpen", true);
+            if (m.containsKey("visibility")) {
+                c.visibility = normalizeVisibility(MiniJson.str(m, "visibility", c.roomOpen ? "public" : "closed"));
+                if ("closed".equals(c.visibility)) {
+                    c.roomOpen = false;
+                }
+            } else {
+                c.visibility = c.roomOpen ? "public" : "closed";
+            }
             c.roomName = MiniJson.str(m, "roomName", "").trim();
             String rawFolder = MiniJson.str(m, "folderName", "[REQUEST]").trim();
             if (rawFolder.isEmpty() || "[观众点歌]".equals(rawFolder)) {
@@ -283,6 +293,14 @@ public final class SongReqModels {
                 }
             }
             return c;
+        }
+
+        public static String normalizeVisibility(String raw) {
+            if (raw == null) return "public";
+            String v = raw.trim().toLowerCase(Locale.ROOT);
+            if ("qr_only".equals(v) || "qr-only".equals(v) || "qr".equals(v)) return "qr_only";
+            if ("closed".equals(v) || "private".equals(v) || "off".equals(v)) return "closed";
+            return "public";
         }
 
         public boolean isRiceIrMode() {

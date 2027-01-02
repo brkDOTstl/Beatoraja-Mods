@@ -7,7 +7,7 @@
     "zh": "Beatoraja Mods by BRKSTL"
   },
   "publisher": "brkDOTstl",
-  "updatedAt": "2027-01-01T15:21:34Z",
+  "updatedAt": "2027-01-02T11:20:00Z",
   "retentionPolicy": {
     "maxReleases": 3,
     "strategy": "full-snapshot"
@@ -25,7 +25,7 @@
         "ja": "配信リクエスト・難易度表・OBSオーバーレイ設定",
         "zh": "直播观众点歌、难度表范围与 OBS 挂件设置"
       },
-      "version": "1.2.1",
+      "version": "1.2.2",
       "channel": "stable",
       "loadKind": "javaagent",
       "installDir": "mod/songreq",
@@ -37,10 +37,10 @@
         "lr2oraja",
         "endless-dream"
       ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.1/songrequest.jar",
-      "sha256": "0f0d7a57a5fa6c69e0b7c6690abeb07b42be3bf829034e8ab44a8ba4a9a33fe6",
-      "sizeBytes": 286921,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
+      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.2/songrequest.jar",
+      "sha256": "e0865c19a9773c547703b68078307404467d9ecaf14b176963e52e35fd62596a",
+      "sizeBytes": 288872,
+      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.2",
       "enabledByDefault": false
     },
     {
@@ -72,10 +72,10 @@
         "lr2oraja",
         "endless-dream"
       ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.1/rice-ir.jar",
+      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.2/rice-ir.jar",
       "sha256": "b8e3b8083b2903e838fe33933955e9ebd22f5edc4feb9c45c5e09d90230e9b8c",
       "sizeBytes": 22750,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
+      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.2",
       "enabledByDefault": false
     },
     {
@@ -102,10 +102,10 @@
         "lr2oraja",
         "endless-dream"
       ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.1/lr2skin-ext.jar",
+      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.2/lr2skin-ext.jar",
       "sha256": "d4898b4a1b874ccba5db976da123b1fc724dc39df00154f207db2592e9e7c68f",
       "sizeBytes": 444576,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
+      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.2",
       "enabledByDefault": false
     },
     {
@@ -131,10 +131,10 @@
       "supportedClients": [
         "beatoraja-e"
       ],
-      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.1/beatoraja-arena-mod.jar",
+      "downloadUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/download/v1.4.2/beatoraja-arena-mod.jar",
       "sha256": "f2200c405ed023acdeb7da27332f390319a0d318e395a58679b3802ee83a2644",
       "sizeBytes": 145966,
-      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.0",
+      "releaseNotesUrl": "https://github.com/brkDOTstl/Beatoraja-Mods/releases/tag/v1.4.2",
       "enabledByDefault": false
     }
   ]

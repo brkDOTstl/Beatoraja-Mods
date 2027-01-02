@@ -324,6 +324,11 @@ public final class AgentRuntime {
     public synchronized void setRoomOpen(boolean open) {
         boolean wasOpen = config.roomOpen;
         config.roomOpen = open;
+        if (open && "closed".equals(config.visibility)) {
+            config.visibility = "public";
+        } else if (!open) {
+            config.visibility = "closed";
+        }
         if (open && intakeCloseAtMs > 0L && System.currentTimeMillis() >= intakeCloseAtMs) {
             intakeCloseAtMs = 0L;
         }
@@ -333,6 +338,24 @@ public final class AgentRuntime {
         saveConfig();
         persistRuntimeStatus(true);
         notifyListeners();
+    }
+
+    public synchronized String setVisibility(String rawVisibility) {
+        String next = Config.normalizeVisibility(rawVisibility);
+        boolean wasOpen = config.roomOpen;
+        boolean nextOpen = !"closed".equals(next);
+        config.visibility = next;
+        config.roomOpen = nextOpen;
+        if (nextOpen && intakeCloseAtMs > 0L && System.currentTimeMillis() >= intakeCloseAtMs) {
+            intakeCloseAtMs = 0L;
+        }
+        if (!wasOpen && nextOpen && config.sessionRequestLimit > 0 && sessionRequestCount >= config.sessionRequestLimit) {
+            sessionRequestCount = 0;
+        }
+        saveConfig();
+        persistRuntimeStatus(true);
+        notifyListeners();
+        return next;
     }
 
     public synchronized List<QueueItem> getQueueSnapshot() {
@@ -915,6 +938,14 @@ public final class AgentRuntime {
         String oldRiceToken = config.riceIrToken;
         String oldFolder = config.folderName;
         boolean wasOpen = config.roomOpen;
+        if (patch != null && patch.containsKey("visibility") && !patch.containsKey("roomOpen")) {
+            String nv = Config.normalizeVisibility(MiniJson.str(patch, "visibility", "public"));
+            merged.put("visibility", nv);
+            merged.put("roomOpen", !"closed".equals(nv));
+        } else if (patch != null && patch.containsKey("roomOpen") && !patch.containsKey("visibility")) {
+            boolean ro = MiniJson.bool(patch, "roomOpen", wasOpen);
+            merged.put("visibility", ro ? ("closed".equals(config.visibility) ? "public" : config.visibility) : "closed");
+        }
         Config next = Config.fromMap(merged);
         if ((next.workerWsUrl == null || next.workerWsUrl.isEmpty()) && !next.workerPublicUrl.isEmpty()) {
             next.workerWsUrl = Config.deriveWsUrl(next.workerPublicUrl);
@@ -979,6 +1010,7 @@ public final class AgentRuntime {
         return MiniJson.obj(
             "roomSlug", roomSlug,
             "roomOpen", config.roomOpen,
+            "visibility", config.visibility,
             "roomName", effectiveRoomName(),
             "playerName", db.getPlayerName(),
             "folderName", config.folderName,

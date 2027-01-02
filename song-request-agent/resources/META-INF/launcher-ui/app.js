@@ -70,6 +70,9 @@
       roomIntakeLabel: "点歌开关",
       roomOpenBadge: "开放点歌中",
       roomPausedBadge: "已暂停收歌",
+      visPublic: "公开 (QR+网站)",
+      visQrOnly: "仅限二维码",
+      visClosed: "关闭",
       timerLabel: "定时截止",
       timerClear: "清除定时",
       timerLeftPrefix: "剩余",
@@ -244,6 +247,9 @@
       roomIntakeLabel: "受付状態",
       roomOpenBadge: "受付中",
       roomPausedBadge: "一時停止中",
+      visPublic: "公開 (QR+IR)",
+      visQrOnly: "QR限定",
+      visClosed: "非公開",
       timerLabel: "受付タイマー",
       timerClear: "解除",
       timerLeftPrefix: "残り",
@@ -422,6 +428,9 @@
       roomIntakeLabel: "Intake",
       roomOpenBadge: "Accepting Requests",
       roomPausedBadge: "Paused",
+      visPublic: "Public (QR+Web)",
+      visQrOnly: "QR Only",
+      visClosed: "Closed",
       timerLabel: "Intake Timer",
       timerClear: "Clear",
       timerLeftPrefix: "Left",
@@ -698,6 +707,7 @@
     return {
       enabled: true,
       roomOpen: true,
+      visibility: "public",
       roomName: "",
       folderName: DEFAULT_FOLDER_NAME,
       language: "auto",
@@ -747,6 +757,14 @@
 
     cfg.enabled = cfg.enabled !== false;
     cfg.roomOpen = cfg.roomOpen !== false;
+    const rawVis = String(cfg.visibility || "").trim().toLowerCase();
+    cfg.visibility =
+      rawVis === "qr_only" || rawVis === "closed" || rawVis === "public"
+        ? rawVis
+        : cfg.roomOpen
+          ? "public"
+          : "closed";
+    if (cfg.visibility === "closed") cfg.roomOpen = false;
     cfg.roomName = String(cfg.roomName || "").trim();
     const rawFolder = String(cfg.folderName || "").trim();
     cfg.folderName =
@@ -1500,15 +1518,27 @@
       const remStr = formatRemainingTime(ov.intakeCloseAtMs, ov.serverNowMs || Date.now());
       const limit = ov.sessionRequestLimit || cfg.sessionRequestLimit || 0;
       const count = ov.sessionRequestCount || 0;
+      const curVis = cfg.visibility || (cfg.roomOpen !== false ? "public" : "closed");
+      const visOpts = [
+        ["public", tr.visPublic],
+        ["qr_only", tr.visQrOnly],
+        ["closed", tr.visClosed],
+      ];
       sessionBarHtml =
         '<div class="fluent-card session-bar">' +
         '  <div class="session-group">' +
         '    <span class="session-label">' + escHtml(tr.roomIntakeLabel) + "</span>" +
-        renderToggleSwitch(cfg.roomOpen !== false, "toggle-room-open", tr.roomIntakeLabel, state.saving) +
-        renderBadge(
-          escHtml(cfg.roomOpen !== false ? tr.roomOpenBadge : tr.roomPausedBadge),
-          cfg.roomOpen !== false ? "success" : "warn"
-        ) +
+        visOpts
+          .map(([val, lbl]) =>
+            '<button type="button" class="' +
+            (curVis === val ? "fluent-btn-primary sm" : "fluent-btn-secondary sm") +
+            '" data-action="set-visibility" data-val="' +
+            val +
+            '">' +
+            escHtml(lbl) +
+            "</button>"
+          )
+          .join("") +
         (limit > 0
           ? renderBadge(
               escHtml(tr.sessionCountLabel + ": " + count + " / " + limit),
@@ -2424,8 +2454,12 @@
       } else if (action === "toggle-room-open") {
         const cfg = state.draftConfig || (state.overview && state.overview.config);
         if (cfg) {
-          updateObsPatch({ roomOpen: !(cfg.roomOpen !== false) }, false);
+          const nextOpen = !(cfg.roomOpen !== false);
+          updateObsPatch({ roomOpen: nextOpen, visibility: nextOpen ? "public" : "closed" }, false);
         }
+      } else if (action === "set-visibility") {
+        const nextVis = btn.getAttribute("data-val") || "public";
+        updateObsPatch({ visibility: nextVis, roomOpen: nextVis !== "closed" }, false);
       } else if (action === "rotate-room") {
         runAction("rotate", {});
       } else if (action === "copy") {

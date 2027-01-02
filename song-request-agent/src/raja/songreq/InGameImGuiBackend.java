@@ -628,22 +628,31 @@ public final class InGameImGuiBackend {
         int limit = rt.getSessionRequestLimit();
         int count = rt.getSessionRequestCount();
 
-        // Open / Pause primary toggle button
-        if (open) {
+        // 3-mode visibility cycle button: public (QR+IR) -> qr_only (QR only) -> closed (off)
+        String vis = Config.normalizeVisibility(cfg.visibility);
+        if ("public".equals(vis) && open) {
             if (accentButton(
-                tr("● 受付中 (停止)", "● OPEN (Pause)", "● 接单中 (点击暂停)"),
+                tr("● 公開(QR+IR)", "● PUBLIC (QR+IR)", "● 公开(QR+网站)"),
                 0.08f, 0.56f, 0.30f, 0.12f, 0.68f, 0.37f, 0f, 0f
             )) {
-                rt.setRoomOpen(false);
-                InGameMenu.showToast(tr("リクエスト受付を停止しました", "Room paused", "已暂停接单"), false);
+                rt.setVisibility("qr_only");
+                InGameMenu.showToast(tr("QRコード限定に変更しました", "Set to QR code only", "已切换为仅限二维码"), false);
+            }
+        } else if ("qr_only".equals(vis) && open) {
+            if (accentButton(
+                tr("● QR限定", "● QR ONLY", "● 仅限二维码"),
+                0.68f, 0.46f, 0.08f, 0.80f, 0.56f, 0.14f, 0f, 0f
+            )) {
+                rt.setVisibility("closed");
+                InGameMenu.showToast(tr("受付を非公開にしました", "Set to closed", "已切换为关闭不接单"), false);
             }
         } else {
             if (accentButton(
-                tr("● 受付停止 (再開)", "● PAUSED (Open)", "● 已暂停 (点击开单)"),
+                tr("● 非公開(停止)", "● CLOSED (Off)", "● 已关闭 (点击公开)"),
                 0.68f, 0.16f, 0.22f, 0.80f, 0.22f, 0.28f, 0f, 0f
             )) {
-                rt.setRoomOpen(true);
-                InGameMenu.showToast(tr("リクエスト受付を開始しました", "Room opened", "已开启接单"), false);
+                rt.setVisibility("public");
+                InGameMenu.showToast(tr("公開(QR+IR)に変更しました", "Set to public (QR + IR)", "已切换为公开(QR+网站)"), false);
             }
         }
 
